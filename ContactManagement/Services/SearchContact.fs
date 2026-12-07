@@ -14,7 +14,7 @@ module SearchContact =
                 contacts
                 |> Map.toList
                 |> List.filter (fun (_, contact) ->
-                    contact.Name = name)
+                    contact.Name.ToLower() = name.ToLower())
 
             if List.isEmpty results then
                 Error ["No contact found with that name."]
