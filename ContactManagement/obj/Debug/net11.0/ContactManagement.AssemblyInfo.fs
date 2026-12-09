@@ -10,7 +10,7 @@ open System.Reflection
 [<assembly: System.Reflection.AssemblyCompanyAttribute("ContactManagement")>]
 [<assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")>]
 [<assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")>]
-[<assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+22aa8f3025350679c2e93859ec9b176459ace7f6")>]
+[<assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0eaf4b397532d63a477cde14022da9a25c98fce0")>]
 [<assembly: System.Reflection.AssemblyProductAttribute("ContactManagement")>]
 [<assembly: System.Reflection.AssemblyTitleAttribute("ContactManagement")>]
 [<assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")>]
