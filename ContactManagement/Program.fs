@@ -1,11 +1,10 @@
-﻿open ContactManagement.Models
+open System
+open System.Windows.Forms
+open ContactManagement.UI
 
-let contact =
-    {
-        Id = 1
-        Name = "Ahmed"
-        Phone = "01012345678"
-        Email = "ahmed@gmail.com"
-    }
-
-printfn "%A" contact
+[<EntryPoint; STAThread>]
+let main _ =
+    Application.EnableVisualStyles()
+    Application.SetCompatibleTextRenderingDefault(false)
+    Application.Run(new MainForm())
+    0
