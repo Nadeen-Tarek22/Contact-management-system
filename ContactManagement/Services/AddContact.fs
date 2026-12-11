@@ -1,17 +1,16 @@
-
 namespace ContactManagement.Services
 
 open ContactManagement.Models
 
 module AddContact =
 
+    /// Adds a new contact to the immutable Map after validation and duplicate-phone checks.
     let addContact
         (contacts: Map<int, Contact>)
         (name: string)
         (phone: string)
-        (email: string) =
+        (email: string) : Result<Map<int, Contact>, string list> =
 
-        // Create a new contact with the next available ID
         let nextId =
             if Map.isEmpty contacts then
                 1
@@ -21,13 +20,22 @@ module AddContact =
         let newContact =
             {
                 Id = nextId
-                Name = name.Trim()
-                Phone = phone.Trim()
-                Email = email.Trim()
+                Name = Validation.safeTrim name
+                Phone = Validation.safeTrim phone
+                Email = Validation.safeTrim email
             }
 
-        // Validate the new contact
-        if Validation.validateContact newContact then
-            Ok (Map.add nextId newContact contacts)
-        else
-            Error ["Invalid contact data. Please check Name, Phone and Email."]
+        match Validation.validateContactWithErrors newContact with
+        | _ :: _ as errors ->
+            Error errors
+        | [] ->
+            let normalizedNewPhone = Validation.normalizePhone newContact.Phone
+            let phoneExists =
+                contacts
+                |> Map.exists (fun _ existing ->
+                    Validation.normalizePhone existing.Phone = normalizedNewPhone)
+
+            if phoneExists then
+                Error [ "A contact with this phone number already exists." ]
+            else
+                Ok (Map.add nextId newContact contacts)

@@ -22,7 +22,7 @@ module EditContact =
                 if String.IsNullOrWhiteSpace(newValue) then
                     currentValue
                 else
-                    newValue.Trim()
+                    Validation.safeTrim newValue
 
             let updatedContact =
                 { oldContact with
@@ -32,14 +32,19 @@ module EditContact =
 
             if updatedContact = oldContact then
                 Error [ "No changes were made." ]
-            elif not (Validation.validateContact updatedContact) then
-                Error [ "Invalid contact data. Please check Name, Phone and Email." ]
-            elif
-                contacts
-                |> Map.exists (fun existingId existingContact ->
-                    existingId <> contactId
-                    && existingContact.Phone = updatedContact.Phone)
-            then
-                Error [ "Another contact already uses this phone number." ]
             else
-                Ok (Map.add contactId updatedContact contacts)
+                match Validation.validateContactWithErrors updatedContact with
+                | _ :: _ as errors ->
+                    Error errors
+                | [] ->
+                    let normalizedUpdatedPhone = Validation.normalizePhone updatedContact.Phone
+                    let duplicatePhone =
+                        contacts
+                        |> Map.exists (fun existingId existingContact ->
+                            existingId <> contactId
+                            && Validation.normalizePhone existingContact.Phone = normalizedUpdatedPhone)
+
+                    if duplicatePhone then
+                        Error [ "Another contact already uses this phone number." ]
+                    else
+                        Ok (Map.add contactId updatedContact contacts)
