@@ -2,7 +2,7 @@ namespace ContactManagement.Tests
 
 open ContactManagement.Data
 open ContactManagement.Services.ContactController
-
+open ContactManagement.UI
 open ContactManagement.Tests.TestRunner
 
 module IntegrationAndUiTests =
@@ -54,4 +54,102 @@ module IntegrationAndUiTests =
                 assertContains "• Err 2" multi "Second bullet"
         ]
 
-    
+    let uiTests : TestCase list =
+        [
+            "UI loads seed contacts with no selection and empty fields", fun () ->
+                use form = new MainForm(false)
+                assertEqual 5 form.GridRowCount "Initial grid rows"
+                assertEqual None form.SelectedContactId "No contact initially selected"
+                assertEqual "" form.NameInput "Name input initially empty"
+                assertFalse form.LastIsError "Initial load should not be error"
+
+            "UI Add creates contact, refreshes grid, and clears fields", fun () ->
+                use form = new MainForm(false)
+                form.NameInput <- "Mariam"
+                form.PhoneInput <- "01122334455"
+                form.EmailInput <- "mariam@gmail.com"
+                form.TriggerAdd()
+
+                assertFalse form.LastIsError "Add should succeed"
+                assertEqual 6 form.GridRowCount "Grid should refresh to 6 rows"
+                assertEqual "" form.NameInput "Name field should clear after add"
+                assertEqual "" form.PhoneInput "Phone field should clear after add"
+                assertEqual "" form.EmailInput "Email field should clear after add"
+                assertEqual None form.SelectedContactId "Selection should remain None"
+
+            "UI Add invalid contact shows error and preserves input fields", fun () ->
+                use form = new MainForm(false)
+                form.NameInput <- ""
+                form.PhoneInput <- "bad"
+                form.EmailInput <- "invalid"
+                form.TriggerAdd()
+
+                assertTrue form.LastIsError "Invalid add should set error state"
+                assertContains "Name cannot be empty" form.LastStatusMessage "Name error shown"
+                assertContains "Phone" form.LastStatusMessage "Phone error shown"
+                assertContains "Email" form.LastStatusMessage "Email error shown"
+                assertEqual "bad" form.PhoneInput "Failed add should keep input so user can fix it"
+                assertEqual 5 form.GridRowCount "Grid count unchanged on error"
+
+            "UI Search by Name/Phone and Refresh work end-to-end", fun () ->
+                use form = new MainForm(false)
+                form.SearchByPhoneSelected <- false
+                form.SearchInput <- "Nad"
+                form.TriggerSearch()
+
+                assertFalse form.LastIsError "Search should succeed"
+                assertEqual 2 form.GridRowCount "Should show Nadeen and Nada"
+
+                form.SearchByPhoneSelected <- true
+                form.SearchInput <- "01200756912"
+                form.TriggerSearch()
+                assertEqual 1 form.GridRowCount "Should show Rawan"
+
+                form.TriggerRefresh()
+                assertFalse form.LastIsError "Refresh should succeed"
+                assertEqual "" form.SearchInput "Refresh clears search input"
+                assertEqual 5 form.GridRowCount "Refresh restores all 5 rows"
+
+            "UI Search not found shows error message", fun () ->
+                use form = new MainForm(false)
+                form.SearchByPhoneSelected <- false
+                form.SearchInput <- "NonExistentPerson"
+                form.TriggerSearch()
+
+                assertTrue form.LastIsError "Missing search should flag error"
+                assertContains "No contact found" form.LastStatusMessage "Not found message shown"
+
+            "UI Update and Delete require selection, then succeed when selected, and Clear Fields resets", fun () ->
+                use form = new MainForm(false)
+
+                form.TriggerUpdate()
+                assertTrue form.LastIsError "Update without selection should error"
+                assertContains "select a contact" form.LastStatusMessage "Missing selection error"
+
+                form.TriggerDelete()
+                assertTrue form.LastIsError "Delete without selection should error"
+                assertContains "select a contact" form.LastStatusMessage "Missing selection error"
+
+                assertTrue (form.SelectContactById(2)) "Selecting contact #2 should succeed"
+                assertEqual (Some 2) form.SelectedContactId "Selected ID should be 2"
+                assertEqual "Habiba" form.NameInput "Name field populated from selected row"
+
+                form.TriggerClear()
+                assertEqual None form.SelectedContactId "Clear Fields should clear selection"
+                assertEqual "" form.NameInput "Clear Fields should clear Name"
+                assertEqual "" form.PhoneInput "Clear Fields should clear Phone"
+                assertEqual "" form.EmailInput "Clear Fields should clear Email"
+
+                assertTrue (form.SelectContactById(2)) "Re-select contact #2"
+                form.NameInput <- "Habiba Updated"
+                form.TriggerUpdate()
+                assertFalse form.LastIsError "Update should succeed"
+                assertEqual "Habiba Updated" (Map.find 2 form.CurrentState.Contacts).Name "Contact updated in state"
+                assertEqual "" form.NameInput "Update clears fields"
+
+                assertTrue (form.SelectContactById(2)) "Select updated contact #2 for delete"
+                form.TriggerDelete()
+                assertFalse form.LastIsError "Delete should succeed"
+                assertEqual 4 form.GridRowCount "Grid refreshed to 4 rows after delete"
+                assertFalse (Map.containsKey 2 form.CurrentState.Contacts) "Contact #2 removed"
+        ]
