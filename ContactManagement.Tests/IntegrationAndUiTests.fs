@@ -1,10 +1,11 @@
-3namespace ContactManagement.Tests
+namespace ContactManagement.Tests
 
 open ContactManagement.Data
 open ContactManagement.Services.ContactController
+
 open ContactManagement.Tests.TestRunner
 
-module IntegrationTests =
+module IntegrationAndUiTests =
 
     let controllerTests : TestCase list =
         [
